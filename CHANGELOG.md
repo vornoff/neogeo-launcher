@@ -4,6 +4,14 @@ The version is kept in `VERSION`, raised for every release and shown in the libr
 `neogeo-launcher --version`. Release tags are `v<version>`; the AppImage is named
 `NeoGeoLauncher-<version>-x86_64.AppImage`.
 
+## 0.22 – 2026-12-26
+
+- New: an experimental macOS app for Apple Silicon (#69). It can update itself like the other packages.
+- The game settings of Samurai Shodown III (CD) and King of the Monsters 2 (CD) show their proper texts (#68).
+- Games without texts for their settings no longer show random characters there.
+- Translating games also works with Python 3.9.
+- Games translated with 0.21 do not need to be translated again.
+
 ## 0.21 – 2026-12-23
 
 - The King of Fighters '96 to 2002 no longer stop during Yuri's Haoh Shoukou Ken (#64).

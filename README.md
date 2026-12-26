@@ -1,6 +1,6 @@
 # Neo Geo Launcher
 
-Play Neo Geo cartridge and CD games on Linux and Windows. The launcher translates each game's 68000 main
+Play Neo Geo cartridge and CD games on Linux, Windows and macOS. The launcher translates each game's 68000 main
 program to C and compiles it for your CPU. Every instruction of the Z80 sound program is found ahead of time
 and linked to precompiled native code. The hardware around them is still emulated: the video and sound chips,
 the CD drive and the timing. The BIOS is replaced by the launcher's own code.
@@ -44,16 +44,11 @@ If you want to support the project, you can buy me a döner:
 - Updates from inside the launcher, optionally checked automatically at startup.
 - Game titles from a DAT file in the ROM folder.
 
-### What's new in 0.21
+### What's new in 0.22
 
-- These games no longer stop while you play: The King of Fighters '96 to 2002 (Yuri's Haoh Shoukou Ken), Metal
-  Slug (first boss), Art of Fighting 3 (CD, two players) and Shinsetsu Samurai Spirits (CD).
-- Real Bout Fatal Fury 2 and Battle Flip Shot now start in arcade mode (MVS).
-- 2020 Super Baseball (CD) no longer hangs when Start is held while the game loads.
-- Interrupts that arrive close together and the random numbers in Garou: Mark of the Wolves follow the
-  hardware more closely.
-- Menus show folders, file names, messages and descriptions in upper and lower case.
-- Every game is translated again once, see [Why games are translated again](#why-games-are-translated-again).
+- An experimental app for Macs with Apple Silicon, see [macOS](#macos-experimental).
+- The game settings of Samurai Shodown III (CD) and King of the Monsters 2 (CD) show their proper texts.
+- Games translated with 0.21 do not need to be translated again.
 
 All earlier changes are in the [changelog](CHANGELOG.md).
 
@@ -171,6 +166,15 @@ A SteamOS update can remove these packages again. If games stop translating afte
 commands once more. To start games from Gaming Mode, see [Steam and other frontends](docs/MANUAL.md#steam-and-other-frontends)
 in the manual.
 
+### macOS (experimental)
+
+A Mac with Apple Silicon and macOS 11 or newer.
+
+1. Translating games needs Apple's Command Line Tools. Install them in Terminal with `xcode-select --install`.
+2. Unpack `NeoGeoLauncher-<version>-macos-arm64.zip` and move *Neo Geo Launcher* to your Applications folder.
+3. Open it. macOS blocks the first start because the app is not notarized by Apple. Go to *System Settings →
+   Privacy & Security* and choose *Open Anyway*.
+
 ### BIOS files
 
 BIOS files are optional. The launcher reads data from them, such as the cartridge BIOS logo, but never runs
@@ -180,8 +184,8 @@ lists the file names and where the launcher looks.
 ### Updates
 
 Use *Main menu → Updates*. To update by hand, replace the AppImage or unpack the new Windows ZIP over the
-old one. Your settings and saves stay in place. The [manual](docs/MANUAL.md#files-and-folders) lists where
-the launcher stores its files.
+old one, or replace the app on macOS. Your settings and saves stay in place. The
+[manual](docs/MANUAL.md#files-and-folders) lists where the launcher stores its files.
 
 ## Known issues
 
@@ -194,17 +198,18 @@ the launcher stores its files.
   some routers (for example many mobile networks); port forwarding on one side helps there.
 - Some games pick attract mode scenes based on timing, so their demos can play out differently than on
   the original hardware.
-- **macOS:** there is no package, but the launcher can be built from source (contributed, Intel Macs).
+- **macOS is experimental.** There is no package for Intel Macs, but the launcher can be built from source
+  (contributed).
 - **Not supported:** Windows on ARM, 32-bit systems and Android.
 
 ### Reporting a problem
 
 Please open an issue and include:
 
-- your system (Windows or Linux) and the launcher version from the library's title line
+- your system (Windows, Linux or macOS) and the launcher version from the library's title line
 - the game, its status and the *Error* line from its options
 - `launcher.log` from the cache folder: `user\cache\neogeo-launcher` on Windows,
-  `~/.cache/neogeo-launcher` on Linux
+  `~/.cache/neogeo-launcher` on Linux and macOS
 - if a translation failed, `recomp\<id>\recomp.log` from the same folder
 - for online play: how you connected (address or code), the number of players and the message the launcher
   or the game window showed

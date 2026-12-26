@@ -1266,12 +1266,34 @@ static void init_soft_dips(void)
  *   COUNT <i> <default> <label>                 (special setting: count, BCD)
  *   OPT <i> <default> <choices> <label>|<choice 0>|<choice 1>...
  * Time settings (BCD mm:ss) are listed as TIME <i> <mmss> <label> for information. */
-static void dip_text(const uint8_t *p, char *out)
+static const uint8_t *dip_text(const uint8_t *p, char *out)   /* returns the next text */
 {
-    int n = 0;
-    for (int i = 0; i < 12; i++) out[n++] = (p[i] >= 0x20 && p[i] < 0x7F && p[i] != '|') ? (char)p[i] : '?';
+    /* A text has 12 characters. Some CD tables still contain tabs ($09) from the source, which made the texts
+       shorter (Samurai Shodown III "WITH" 09 and 5 spaces, King of the Monsters 2 "HERO" 09 09 and 4 spaces):
+       a text with tabs and spaces behind them ends where the next one begins. */
+    int n = 0, len = 0;
+    while (len < 12) {
+        if (p[len] == 9) {
+            int k = len;
+            while (k < 12 && p[k] == 9) k++;
+            if (k < 12 && p[k] == ' ') {
+                while (k < 12 && p[k] == ' ') k++;
+                len = k;
+                break;
+            }
+        }
+        uint8_t c = p[len++];
+        out[n++] = c < 0x20 ? 1 : c < 0x7F && c != '|' ? (char)c : '?';
+    }
+    /* below $20: arrows and symbols beside an English text, characters in a Japanese one */
+    bool latin = false;
+    for (int i = 0; i < n; i++) latin |= isalnum((unsigned char)out[i]) != 0;
+    for (int i = 0; i < n; i++) if (out[i] == 1) out[i] = latin ? ' ' : '?';
     while (n > 0 && out[n - 1] == ' ') n--;
     out[n] = 0;
+    int lead = (int)strspn(out, " ");
+    memmove(out, out + lead, (size_t)(n - lead) + 1);
+    return p + len;
 }
 
 static char *dips_buf; static size_t dips_len, dips_cap;
@@ -1300,15 +1322,25 @@ size_t hle_dips_text(char *buf, size_t bufsize)
     t[n] = 0;
     dips_out("NAME %s\n", t);
     const uint8_t *s = lab + 32;
+    /* a table without texts: program code or zeros follow (Last Hope, Double Dragon CD); texts are padded
+       with spaces */
+    int texts = 0;
+    for (int i = 0; i < 2; i++) texts += (lab[16 + 2 * i] << 8 | lab[17 + 2 * i]) != 0xFFFF;
+    for (int i = 0; i < 2; i++) texts += lab[20 + i] != 0xFF;
+    for (int i = 0; i < 10 && lab[22 + i]; i++) texts += 1 + (lab[22 + i] & 0x0F);
+    int size = texts * 12, spaces = 0;
+    if (size > (int)sizeof lab - 32) size = (int)sizeof lab - 32;
+    for (int i = 0; i < size; i++) spaces += s[i] == ' ';
+    if (spaces * 8 < size) return dips_len < bufsize ? dips_len : bufsize ? bufsize - 1 : 0;
     for (int i = 0; i < 2; i++) {
         uint16_t tv = (uint16_t)(def[16 + 2 * i] << 8 | def[17 + 2 * i]);
         if ((lab[16 + 2 * i] << 8 | lab[17 + 2 * i]) == 0xFFFF) continue;
-        char l[16]; dip_text(s, l); s += 12;
+        char l[16]; s = dip_text(s, l);
         dips_out("TIME %d %04x %s\n", i, tv, l);
     }
     for (int i = 0; i < 2; i++) {
         if (lab[20 + i] == 0xFF) continue;
-        char l[16]; dip_text(s, l); s += 12;
+        char l[16]; s = dip_text(s, l);
         dips_out("COUNT %d %d %s\n", i, def[20 + i], l);
     }
     for (int i = 0; i < 10; i++) {
@@ -1316,9 +1348,13 @@ size_t hle_dips_text(char *buf, size_t bufsize)
         if (!v) break;
         int nch = v & 0x0F;
         if (s + 12 * (nch + 1) > lab + sizeof lab) break;
-        char l[16]; dip_text(s, l); s += 12;
+        char l[16]; s = dip_text(s, l);
+        if (!strncasecmp(l, "NEXT", 4)) {         /* turns the page of the BIOS menu, not a setting */
+            for (int c = 0; c < nch; c++) s = dip_text(s, l);
+            continue;
+        }
         dips_out("OPT %d %d %d %s", i, def[22 + i] >> 4, nch, l);
-        for (int c = 0; c < nch; c++) { dip_text(s, l); s += 12; dips_out("|%s", l); }
+        for (int c = 0; c < nch; c++) { s = dip_text(s, l); dips_out("|%s", l); }
         dips_out("\n");
     }
     if (dips_len >= bufsize && bufsize) dips_len = bufsize - 1;

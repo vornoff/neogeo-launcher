@@ -2,6 +2,8 @@
 """Generate Z80 instructions from the reference core: every encoding (--generic), or the static
 translation table of one cartridge M1 ROM (every instruction the static analysis finds)."""
 
+from __future__ import annotations   # Apple ships Python 3.9
+
 import argparse
 import re
 import zlib

@@ -146,12 +146,19 @@ if(WIN32)
   target_link_options(neogeo-launcher PRIVATE -mwindows -static)   # only SDL2.dll and system DLLs stay dynamic
 else()
   target_link_libraries(neogeo-launcher PRIVATE gekkonet juice ymfm chdr-static miniz lzma7z imgui OpenGL::GL ${CMAKE_DL_LIBS} ${SDL2_LIBRARIES} m)
+  if(APPLE)
+    target_link_directories(neogeo-launcher PRIVATE ${SDL2_LIBRARY_DIRS})   # not in the default search path there
+  endif()
 endif()
 target_compile_options(neogeo-launcher PRIVATE -Wall -Wno-unused-function)
 # Generated game libraries access runtime symbols (ng_cpu, bus_read*, ...)
 set_target_properties(neogeo-launcher PROPERTIES ENABLE_EXPORTS ON)
 # installed: bundled libraries (AppImage) in ../lib
-set_target_properties(neogeo-launcher PROPERTIES INSTALL_RPATH "\$ORIGIN/../lib")
+if(APPLE)
+  set_target_properties(neogeo-launcher PROPERTIES INSTALL_RPATH "@executable_path/../Frameworks")   # application bundle
+else()
+  set_target_properties(neogeo-launcher PROPERTIES INSTALL_RPATH "\$ORIGIN/../lib")
+endif()
 
 # --- Static recompiler (68k -> C), based on neogeorecomp (MIT) ----
 set(NGR ${CMAKE_SOURCE_DIR}/third_party/neogeorecomp)

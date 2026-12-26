@@ -4,7 +4,7 @@
 # The launcher opens build/deps/librashader/librashader.so at run time; without it there are no shaders.
 # Needs Rust (cargo) and network access once; the source archive is checked against its SHA-256.
 # Build paths (home folder, cargo registry) are remapped, so the library contains no local paths.
-#   tools/build_librashader.sh            -> prints the library path
+#   tools/build_librashader.sh            -> prints the library path (librashader.dylib on macOS)
 #   tools/build_librashader.sh windows    -> librashader.dll for the Windows package (MinGW cross build)
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,14 +17,17 @@ SRC="$DEPS/librashader-librashader-v$VERSION"
 mkdir -p "$DEPS" "$OUT"
 STAMP="$VERSION-remap5"
 LIB=librashader.so
+BUILT=liblibrashader_capi.so
 [ "$TARGET" = windows ] && LIB=librashader.dll
+if [ "$(uname -s)" = Darwin ]; then LIB=librashader.dylib; BUILT=liblibrashader_capi.dylib; fi
+sha256() { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
 if [ -f "$OUT/$LIB" ] && [ -f "$OUT/version-$STAMP" ]; then echo "$OUT/$LIB"; exit 0; fi
 TGZ="$DEPS/librashader-$VERSION.tar.gz"
 if [ ! -f "$TGZ" ]; then
     curl -fsSL -o "$TGZ.part" "https://github.com/SnowflakePowered/librashader/archive/refs/tags/librashader-v$VERSION.tar.gz"
     mv "$TGZ.part" "$TGZ"
 fi
-echo "$SHA256  $TGZ" | sha256sum -c - >/dev/null
+echo "$SHA256  $TGZ" | sha256 >/dev/null
 [ -d "$SRC" ] || tar -xzf "$TGZ" -C "$DEPS"
 command -v cargo >/dev/null || { echo "cargo (Rust) is required" >&2; exit 1; }
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
@@ -44,8 +47,13 @@ if [ "$TARGET" = windows ]; then
     x86_64-w64-mingw32-strip --strip-unneeded "$OUT/$LIB" 2>/dev/null || true
 else
     (cd "$SRC" && cargo build --quiet --release --locked -p librashader-capi --lib --no-default-features --features runtime-opengl)
-    cp "$SRC/target/release/liblibrashader_capi.so" "$OUT/$LIB"
-    strip --strip-unneeded "$OUT/$LIB" 2>/dev/null || true
+    cp "$SRC/target/release/$BUILT" "$OUT/$LIB"
+    if [ "$LIB" = librashader.dylib ]; then
+        strip -x "$OUT/$LIB"
+        install_name_tool -id @rpath/librashader.dylib "$OUT/$LIB"   # no build path; also renews the signature
+    else
+        strip --strip-unneeded "$OUT/$LIB" 2>/dev/null || true
+    fi
 fi
 rm -f "$OUT"/version-* && touch "$OUT/version-$STAMP"
 echo "$OUT/$LIB"

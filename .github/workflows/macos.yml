@@ -1,0 +1,57 @@
+# Experimental macOS application for Apple Silicon. Runs by hand or for the branch macos-test upload it as a
+# workflow artifact; tags "v*" also attach it to the GitHub release. Separate from the Linux and Windows
+# packages (appimage.yml), so that a lack of free macOS machines does not hold them up. A job that ended
+# without any step found no machine: run it again.
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-test]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-15          # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build tools
+        run: |
+          command -v pkg-config || brew install pkgconf
+          command -v cmake || brew install cmake
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build application
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$(head -n1 VERSION)" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match VERSION $(head -n1 VERSION)" >&2; exit 1
+          fi
+          tools/build_macos.sh
+
+      # Apple's own python3 and cc, as on a Mac with only the Command Line Tools
+      - name: Test without game data
+        env:
+          PATH: /usr/bin:/bin:/usr/sbin:/sbin
+        run: |
+          APP="build/macos-app/Neo Geo Launcher.app/Contents"
+          "$APP/MacOS/neogeo-launcher" --version
+          python3 tools/test_static.py build/macos
+          python3 tools/test_pipeline.py "$APP/MacOS" "$APP/share/neogeo-launcher/tools/recomp_ngcd.py"
+          codesign --verify --deep --strict "$(dirname "$APP")"
+          python3 tools/test_updater.py build/NeoGeoLauncher-*-macos-*.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeoGeoLauncher-macOS
+          path: build/NeoGeoLauncher-*-macos-*.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/NeoGeoLauncher-*-macos-*.zip

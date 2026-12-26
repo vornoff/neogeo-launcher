@@ -126,6 +126,10 @@ bool libra_open()
 #ifdef _WIN32
     cands.push_back(exe_dir() + "/librashader.dll");                         /* Windows package */
 #endif
+#ifdef __APPLE__
+    cands.push_back(exe_dir() + "/../Frameworks/librashader.dylib");         /* application bundle */
+    cands.push_back(exe_dir() + "/../deps/librashader/librashader.dylib");
+#endif
     cands.push_back(exe_dir() + "/librashader.so");
     cands.push_back(exe_dir() + "/../deps/librashader/librashader.so");
     cands.push_back(exe_dir() + "/../lib/neogeo-launcher/librashader.so");   /* installed / AppImage */

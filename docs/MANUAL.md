@@ -65,18 +65,20 @@ linker message if the build failed.
   during a build, the launcher asks whether to cancel it or let it finish in the background.
 - Use *Rescan folders* after adding or removing ROM files outside the launcher.
 - Under *Updates*, choose *Check for updates*, then *Install and restart*. This works with the Linux
-  AppImage and portable Windows package. *Auto-check for updates* checks GitHub when the launcher starts
-  and shows the new version next to the current one. Enable *Auto-install updates* to install and restart
+  AppImage, the portable Windows package and the macOS app. *Auto-check for updates* checks GitHub when the
+  launcher starts and shows the new version next to the current one. Enable *Auto-install updates* to install and restart
   after any running game and translations have finished. Both options are off by default.
 - The updater verifies the download's SHA-256 checksum and tries to restart with the new version in the
   AppImage or EXE filename. It keeps the old filename if the new one is unavailable or if the AppImage
   has portable `.home` or `.config` folders. If the filename changes, update any shortcuts that point to it.
+- On macOS, updating needs the Command Line Tools and the app must have been moved out of the download folder, for
+  example to Applications. The app keeps its name. If macOS does not allow the change, replace the app by hand.
 
 **Settings** saves your changes as you make them.
 
 | Entry | What it changes |
 |---|---|
-| Add folder | Add folders with CD images (`.chd`, `.cue` with BIN, ISO, MP3 or WAV files, `.iso`, or one of these in a `.zip`), MAME or FBNeo cartridge sets (`.zip` or `.7z`), or `.neo` files. The browser starts beside the launcher EXE or AppImage. On Windows, use *Drives* to switch drives. Select an existing folder to remove it from the list. |
+| Add folder | Add folders with CD images (`.chd`, `.cue` with BIN, ISO, MP3 or WAV files, `.iso`, or one of these in a `.zip`), MAME or FBNeo cartridge sets (`.zip` or `.7z`), or `.neo` files. The browser starts beside the launcher EXE or AppImage, on macOS in your home folder. On Windows, use *Drives* to switch drives. Select an existing folder to remove it from the list. |
 | Default region | Japan, USA or Europe. This can affect language, text and censorship. |
 | Cartridge system / Free play (arcade) | See [Home and arcade mode](#home-mode-aes-and-arcade-mode-mvs). |
 | Auto-load last save state | Off by default. When on, starts each game from its newest usable save state. *Restart game* starts from the beginning. |
@@ -289,7 +291,8 @@ file explicitly. The launcher generates its own tables if it finds no usable fil
 
 Run the launcher without arguments to open the library, pass a game path to play directly, or use
 `--version` to print the version. On Windows use `neogeo-launcher.exe`. On Linux you can use the AppImage
-in place of `neogeo-launcher`.
+in place of `neogeo-launcher`. On macOS the program is
+`/Applications/Neo Geo Launcher.app/Contents/MacOS/neogeo-launcher`.
 
 Direct launches use your saved settings and compiled library, and count towards play time. If the library
 is missing or outdated, the launcher waits for translation before opening the game. Command-line options
@@ -318,7 +321,7 @@ override settings for that run.
 ### Examples
 
 ```text
-./NeoGeoLauncher-0.21-x86_64.AppImage ~/roms/neogeo/mslug.zip --fullscreen
+./NeoGeoLauncher-0.22-x86_64.AppImage ~/roms/neogeo/mslug.zip --fullscreen
 neogeo-launcher ~/roms/neogeo/kof98.zip --mvs --free-play 0
 neogeo-launcher.exe "D:\ROMs\Neo Geo CD\Metal Slug.chd" --region us
 ```
@@ -339,7 +342,7 @@ Playnite, LaunchBox, ES-DE and Lutris can also start the launcher with a game pa
 
 ## Files and folders
 
-| What | Linux | Windows (inside the launcher folder) |
+| What | Linux and macOS | Windows (inside the launcher folder) |
 |---|---|---|
 | Settings (`launcher.ini`, per-game `games/<set>.ini`) | `~/.config/neogeo-launcher` | `user\config\neogeo-launcher` |
 | Save states, memory cards, arcade backup data (`mvs/`), `screenshots/` | `~/.local/share/neogeo-launcher` | `user\data\neogeo-launcher` |

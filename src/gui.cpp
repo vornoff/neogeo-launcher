@@ -81,6 +81,9 @@ std::string launcher_file()
 
 std::string browser_start()
 {
+#ifdef __APPLE__
+    return ngl::home_dir();   /* the program lies inside its application bundle */
+#endif
     auto dir = std::filesystem::u8path(launcher_file()).parent_path();
     return dir.empty() ? std::string(plat_exe_dir()) : dir.generic_u8string();
 }
@@ -922,7 +925,12 @@ std::string update_helper()
 #ifdef _WIN32
     return std::string(plat_exe_dir()) + "/tools/update_launcher.py";
 #else
+#ifdef __APPLE__
+    const std::string app = ".app/Contents/MacOS", dir = plat_exe_dir();
+    if (dir.size() < app.size() || dir.compare(dir.size() - app.size(), app.size(), app) != 0) return "";
+#else
     if (!getenv("APPIMAGE")) return "";
+#endif
     return std::string(plat_exe_dir()) + "/../share/neogeo-launcher/tools/update_launcher.py";
 #endif
 }
@@ -1016,7 +1024,7 @@ void updates_page()
     ui.push("UPDATES", []() {
         std::vector<Row> rows{neoui::info("CURRENT VERSION", NGL_VERSION)};
         if (!updater_available()) {
-            rows.push_back(neoui::header("USE AN APPIMAGE OR PORTABLE WINDOWS PACKAGE TO UPDATE"));
+            rows.push_back(neoui::header("ONLY THE RELEASE PACKAGES CAN UPDATE THEMSELVES"));
             return rows;
         }
         rows.push_back(neoui::choice("AUTO-CHECK FOR UPDATES", { "OFF", "ON" },

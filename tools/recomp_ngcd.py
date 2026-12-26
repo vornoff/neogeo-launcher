@@ -21,6 +21,8 @@ Everything generated is derived from copyrighted code: it stays local.
 """
 import argparse, os, re, subprocess, sys, struct, concurrent.futures as cf
 
+sys.dont_write_bytecode = True   # no __pycache__ in the installed package (it would break the macOS signature)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Windows package: the .exe files, tools/ (this script), tcc/ (TinyCC) and the headers all in one folder.
 # Generated code is built there with TinyCC as a DLL that gets the launcher's addresses at load time
